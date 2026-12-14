@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Darby Alcoseba | Master of Realism & Surrealism</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Product Sans Font Setup -->
+    <style>
+        @font-face {
+            font-family: 'Product Sans';
+            font-style: normal;
+            font-weight: 400;
+            src: local('Product Sans'), url('https://cdn.jsdelivr.net/gh/webfontworld/product/ProductSans-Regular.woff2') format('woff2');
+        }
+        @font-face {
+            font-family: 'Product Sans';
+            font-style: italic;
+            font-weight: 400;
+            src: local('Product Sans Italic'), url('https://cdn.jsdelivr.net/gh/webfontworld/product/ProductSans-Italic.woff2') format('woff2');
+        }
+        @font-face {
+            font-family: 'Product Sans';
+            font-style: normal;
+            font-weight: 700;
+            src: local('Product Sans Bold'), url('https://cdn.jsdelivr.net/gh/webfontworld/product/ProductSans-Bold.woff2') format('woff2');
+        }
+    </style>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Product Sans"', 'sans-serif'],
+                        serif: ['"Product Sans"', 'sans-serif'],
+                    },
+                    colors: {
+                        gallery: {
+                            900: '#000000', // Pure black
+                            800: '#0d0d0d', // Charcoal grey
+                            100: '#ffffff', // White text
+                            accent: '#d4d4d4' // Silver/gray
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #000000;
+            color: #d4d4d4;
+            -webkit-font-smoothing: antialiased;
+            overflow: hidden;
+            height: 100vh;
+        }
+
+        /* Preloader Transitions */
+        #video-loader {
+            transition: opacity 0.3s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.3s ease;
+        }
+        #video-loader.loaded {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        /* Coming Soon Reveal Transition (Adopts initial menu animation) */
+        #bottom-nav {
+            transition: opacity 0.22s cubic-bezier(0.16, 1, 0.3, 1), transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+    </style>
+</head>
+<body class="font-sans antialiased selection:bg-gallery-accent selection:text-black">
+
+    <!-- Full-Screen Preloader UI -->
+    <div id="video-loader" class="fixed inset-0 z-[100] bg-black flex flex-col items-center justify-center px-6">
+        <div class="flex flex-col items-center gap-7 max-w-xs w-full">
+            <img src="https://360pointone.com/Darboy/logo%202.png" alt="Darby Alcoseba" class="h-10 md:h-12 object-contain opacity-90 animate-pulse">
+            
+            <!-- Progress Bar Track -->
+            <div class="w-48 h-[1.5px] bg-white/15 overflow-hidden relative">
+                <div id="loader-progress-bar" class="h-full bg-gallery-accent w-0 transition-all duration-150 ease-out"></div>
+            </div>
+            
+            <p id="loader-status" class="text-[10px] uppercase tracking-[0.4em] text-gray-400 font-semibold">
+                Loading Experience
+            </p>
+        </div>
+    </div>
+
+    <!-- Fixed Full-Viewport Static Hero Background Image (Mobile Only) -->
+    <div id="hero-bg-mobile"
+         class="fixed inset-0 z-0 w-full h-full bg-cover bg-top bg-no-repeat pointer-events-none md:hidden"
+         style="background-image: url('https://360pointone.com/Darboy/heromobile.png');">
+    </div>
+
+    <!-- Fixed Full-Viewport Hero Background Video (Desktop Only, 4s, Muted, Plays Once) -->
+    <video id="hero-bg"
+           class="hidden md:block fixed inset-0 z-0 w-full h-full object-cover object-top pointer-events-none"
+           src="https://360pointone.com/Darboy/sequence%20the%20transition.%20first%20t%202061143147%20jL7.mp4"
+           poster="https://360pointone.com/Darboy/hero-image2.png"
+           muted
+           playsinline
+           preload="none">
+    </video>
+
+    <!-- Hero Section -->
+    <section id="home" class="relative z-10 h-[100vh] w-full overflow-hidden flex flex-col justify-end">
+        
+        <!-- Coming Soon! Text (Adopts exact initial menu fade-in and upward slide animation on both Desktop & Mobile) -->
+        <div id="bottom-nav" class="absolute bottom-10 md:bottom-16 w-full flex flex-col items-center justify-center z-20 px-4 opacity-0 translate-y-4 pointer-events-none">
+            <p class="text-xs sm:text-sm md:text-base font-semibold tracking-[0.35em] md:tracking-[0.5em] uppercase text-white">
+                Coming Soon!
+            </p>
+        </div>
+
+    </section>
+
+    <!-- Custom Scripts -->
+    <script>
+        const video = document.getElementById('hero-bg');
+        const loader = document.getElementById('video-loader');
+        const loaderBar = document.getElementById('loader-progress-bar');
+        const bottomNav = document.getElementById('bottom-nav');
+
+        const VIDEO_DURATION_SEC = 4;
+        let isVideoStarted = false;
+        let isIntroComplete = false;
+        let isDesktopVideoLoaded = false;
+        let revealFallbackTimer = null;
+
+        // Preload static mobile hero image
+        const mobileHeroImg = new Image();
+        mobileHeroImg.src = 'https://360pointone.com/Darboy/heromobile.png';
+
+        function isMobileViewport() {
+            return window.innerWidth < 768;
+        }
+
+        function monitorVideoEnd() {
+            if (!isMobileViewport() && video && !video.paused && !video.ended) {
+                const dur = video.duration || VIDEO_DURATION_SEC;
+                if (!isIntroComplete && dur > 0 && video.currentTime >= dur - 0.45) {
+                    revealComingSoon();
+                    return;
+                }
+                requestAnimationFrame(monitorVideoEnd);
+            }
+        }
+
+        function revealComingSoon() {
+            if (isIntroComplete) return;
+            isIntroComplete = true;
+
+            if (revealFallbackTimer) {
+                clearTimeout(revealFallbackTimer);
+                revealFallbackTimer = null;
+            }
+
+            if (bottomNav) {
+                bottomNav.classList.remove('opacity-0', 'translate-y-4', 'pointer-events-none');
+            }
+        }
+
+        function finishMobilePreload() {
+            if (loaderBar) loaderBar.style.width = '100%';
+            setTimeout(() => {
+                if (loader) loader.classList.add('loaded');
+                revealComingSoon();
+            }, 75);
+        }
+
+        function startDesktopIntroVideo() {
+            if (isVideoStarted) return;
+            isVideoStarted = true;
+            isDesktopVideoLoaded = true;
+
+            if (loaderBar) loaderBar.style.width = '100%';
+
+            setTimeout(() => {
+                if (loader) loader.classList.add('loaded');
+
+                if (video) {
+                    video.muted = true;
+                    video.currentTime = 0;
+                    const playPromise = video.play();
+                    if (playPromise !== undefined) {
+                        playPromise.then(() => {
+                            requestAnimationFrame(monitorVideoEnd);
+                            revealFallbackTimer = setTimeout(revealComingSoon, Math.max(0, (VIDEO_DURATION_SEC * 1000) - 450));
+                        }).catch(() => {
+                            revealComingSoon();
+                        });
+                    }
+                } else {
+                    revealComingSoon();
+                }
+            }, 75);
+        }
+
+        if (isMobileViewport()) {
+            if (loaderBar) loaderBar.style.width = '60%';
+            if (mobileHeroImg.complete) {
+                finishMobilePreload();
+            } else {
+                mobileHeroImg.addEventListener('load', finishMobilePreload, { once: true });
+                mobileHeroImg.addEventListener('error', finishMobilePreload, { once: true });
+                setTimeout(() => {
+                    if (!isIntroComplete) finishMobilePreload();
+                }, 3000);
+            }
+        } else if (video) {
+            isDesktopVideoLoaded = true;
+            video.preload = 'auto';
+            video.load();
+
+            video.addEventListener('progress', () => {
+                const dur = video.duration || VIDEO_DURATION_SEC;
+                if (dur > 0 && video.buffered.length > 0 && loaderBar && !isVideoStarted) {
+                    const bufferedEnd = video.buffered.end(video.buffered.length - 1);
+                    const pct = Math.min(95, Math.round((bufferedEnd / dur) * 100));
+                    loaderBar.style.width = `${Math.max(25, pct)}%`;
+                }
+            });
+
+            video.addEventListener('loadeddata', () => {
+                if (loaderBar && !isVideoStarted) loaderBar.style.width = '75%';
+            });
+
+            video.addEventListener('canplaythrough', startDesktopIntroVideo, { once: true });
+            video.addEventListener('ended', revealComingSoon, { once: true });
+
+            video.addEventListener('error', () => {
+                if (loader) loader.classList.add('loaded');
+                revealComingSoon();
+            }, { once: true });
+
+            setTimeout(() => {
+                if (!isVideoStarted) startDesktopIntroVideo();
+            }, 3500);
+        } else {
+            if (loader) loader.classList.add('loaded');
+            revealComingSoon();
+        }
+
+        window.addEventListener('resize', () => {
+            if (!isMobileViewport() && video && !isDesktopVideoLoaded) {
+                isDesktopVideoLoaded = true;
+                video.preload = 'auto';
+                video.load();
+                video.addEventListener('loadeddata', () => {
+                    video.play().catch(() => {});
+                }, { once: true });
+            }
+        });
+    </script>
+</body>
+</html>
